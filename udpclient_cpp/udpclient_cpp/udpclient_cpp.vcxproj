@@ -22,7 +22,7 @@
     <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
     <ProjectGuid>{7e680091-8aee-450a-9cb4-d13bb8f3a2ce}</ProjectGuid>
-    <RootNamespace>updclientcpp</RootNamespace>
+    <RootNamespace>udpclientcpp</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
