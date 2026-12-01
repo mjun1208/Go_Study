@@ -2,8 +2,42 @@
 #include <WS2tcpip.h>
 #include <iostream>
 #include <string>
+#include <cstdint>
+#include <cstring>
+#include <vector>
 
 #pragma comment(lib, "Ws2_32.lib")
+
+bool SendMove(SOCKET sock, const sockaddr_in& serverAddr, uint32_t sequence, const std::string& position)
+{
+	std::vector<char> packet(4 + position.size());
+
+	// Big Endianに変換
+	uint32_t networkSeq = htonl(sequence);
+
+	std::memcpy(packet.data(), &networkSeq, 4);
+
+	std::memcpy(packet.data() + 4, position.data(), position.size());
+
+	int sent = sendto(
+		sock,
+		packet.data(),
+		static_cast<int>(packet.size()),
+		0,
+		reinterpret_cast<const sockaddr*>(&serverAddr),
+		sizeof(serverAddr)
+	);
+
+	if (sent == SOCKET_ERROR)
+	{
+		std::cerr << "Send Error: " << WSAGetLastError() << "\n";
+		return false;
+	}
+
+	std::cout << "Sent Seq= " << sequence << " Position= " << position << "\n";
+
+	return true;
+}
 
 int main()
 {
@@ -48,46 +82,40 @@ int main()
 	}
 
 	// 5. Datagram 転送
-	std::string message = "Hello Im C++";
+	SendMove(sock, serverAddr, 1, "10, 20");
+	SendMove(sock, serverAddr, 3, "30, 40");
+	SendMove(sock, serverAddr, 2, "20, 30");
 
-	int sent = sendto(
-		sock,
-		message.data(),
-		static_cast<int>(message.size()),
-		0,
-		reinterpret_cast<const sockaddr*>(&serverAddr),
-		sizeof(serverAddr)
-	);
-
-	if (sent == SOCKET_ERROR)
+	while (true)
 	{
-		std::cerr << "Send Error: " << WSAGetLastError() << "\n";
-		closesocket(sock);
-		WSACleanup();
-		return 1;
-	}
+		// 6. GoサーバーにEcho受信
+		char buffer[1024]{};
+		sockaddr_in senderAddr{};
+		int addrLen = sizeof(senderAddr);
 
-	std::cout << "Sent: " << message << "\n";
+		int received = recvfrom(
+			sock,
+			buffer,
+			sizeof(buffer),
+			0,
+			reinterpret_cast<sockaddr*>(&senderAddr),
+			&addrLen
+		);
 
-	// 6. GoサーバーにEcho受信
-	char buffer[1024]{};
-	sockaddr_in senderAddr{};
-	int addrLen = sizeof(senderAddr);
+		if (received == SOCKET_ERROR)
+		{
+			int error = WSAGetLastError();
 
-	int received = recvfrom(
-		sock,
-		buffer,
-		sizeof(buffer),
-		0,
-		reinterpret_cast<sockaddr*>(&senderAddr),
-		&addrLen
-	);
+			if (error == WSAETIMEDOUT)
+			{
+				std::cerr << "Receive Timeout\n";
+				break;
+			}
 
-	if (received == SOCKET_ERROR)
-	{
-		std::cerr << "Recv Error: " << WSAGetLastError() << "\n";
-	}
-	else {
+			std::cerr << "Recv Error: " << error << "\n";
+			break;
+		}
+
 		std::cout << "Received: " << std::string(buffer, received) << "\n";
 	}
 

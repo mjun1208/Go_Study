@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/binary"
 	"log"
 	"net"
 )
@@ -15,6 +16,8 @@ func main() {
 	log.Println("UDP Server Started!")
 
 	buf := make([]byte, 1024)
+	// Sequence 管理
+	lastSeq := make(map[string]uint32)
 
 	for {
 		// n : 受信 byte数
@@ -25,10 +28,30 @@ func main() {
 			continue
 		}
 
-		log.Println("From:", addr)
-		log.Println("Message:", string(buf[:n]))
+		if n < 4 {
+			log.Println("Invalid Packet: too short")
+			continue
+		}
 
-		_, err = conn.WriteTo(buf[:n], addr)
+		// Header & Body
+		seq := binary.BigEndian.Uint32(buf[:4])
+		body := buf[4:n]
+
+		key := addr.String()
+
+		previous, exists := lastSeq[key]
+
+		if exists && seq <= previous {
+			log.Printf("[Ignored] Seq=%d, Last=%d", seq, previous)
+			continue
+		}
+
+		lastSeq[key] = seq
+
+		log.Println("From:", addr)
+		log.Println("Message:", string(body))
+
+		_, err = conn.WriteTo(body, addr)
 		if err != nil {
 			log.Println("Write Error:", err)
 			continue
