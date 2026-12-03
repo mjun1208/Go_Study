@@ -18,6 +18,7 @@ func main() {
 	buf := make([]byte, 1024)
 	// Sequence 管理
 	lastSeq := make(map[string]uint32)
+	droppedOnce := make(map[string]bool)
 
 	for {
 		// n : 受信 byte数
@@ -36,25 +37,46 @@ func main() {
 		// Header & Body
 		seq := binary.BigEndian.Uint32(buf[:4])
 		body := buf[4:n]
-
 		key := addr.String()
 
-		previous, exists := lastSeq[key]
-
-		if exists && seq <= previous {
-			log.Printf("[Ignored] Seq=%d, Last=%d", seq, previous)
+		// TEST : loss test
+		if seq == 4 && !droppedOnce[key] {
+			droppedOnce[key] = true
+			log.Printf("[Simulated Loss] seq = 4")
 			continue
 		}
 
-		lastSeq[key] = seq
+		previous, exists := lastSeq[key]
 
-		log.Println("From:", addr)
-		log.Println("Message:", string(body))
+		already := false
 
-		_, err = conn.WriteTo(body, addr)
+		if exists {
+			if seq == previous {
+				log.Printf("[Duplicate] Seq=%d", seq)
+				already = true
+			}
+
+			if seq < previous {
+				log.Printf("[Old Packet] Seq=%d, Last=%d", seq, previous)
+				already = true
+			}
+		}
+
+		if !already {
+			lastSeq[key] = seq
+
+			log.Printf("[Accepted] Seq=%d, Move=%s", seq, string(body))
+		}
+
+		// 既に処理したPacketでもACKは送る
+		ack := make([]byte, 4)
+		binary.BigEndian.PutUint32(ack, seq)
+
+		_, err = conn.WriteTo(ack, addr)
 		if err != nil {
-			log.Println("Write Error:", err)
-			continue
+			log.Println("ACK Error:", err)
+		} else {
+			log.Printf("[ACK Sent] Seq=%d", seq)
 		}
 	}
 }
