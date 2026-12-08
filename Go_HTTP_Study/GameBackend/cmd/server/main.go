@@ -7,6 +7,12 @@ import (
 	"time"
 )
 
+type GachaRatesResponse struct {
+	// Struct Tag : Public変数をEncoding
+	BannerID int            `json:"bannerId"`
+	Rates    map[string]int `json:"rates"`
+}
+
 func healthHandler(w http.ResponseWriter, r *http.Request) {
 	// Reseponseをjson形式に
 	w.Header().Set("Content-Type", "application/json")
@@ -18,10 +24,33 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func gachaRatesHandler(w http.ResponseWriter, r *http.Request) {
+	// Test Data
+	response := GachaRatesResponse{
+		BannerID: 1001,
+		Rates: map[string]int{
+			"SSR": 3,
+			"SR":  17,
+			"R":   80,
+		},
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+
+	w.WriteHeader(http.StatusOK)
+
+	err := json.NewEncoder(w).Encode(response)
+
+	if err != nil {
+		log.Println("JSON Encode Error:", err)
+	}
+}
+
 func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", healthHandler)
+	mux.HandleFunc("GET /api/v1/gacha/rates", gachaRatesHandler)
 
 	server := &http.Server{
 		Addr:        "127.0.0.1:8080",
