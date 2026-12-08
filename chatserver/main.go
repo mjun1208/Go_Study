@@ -58,7 +58,7 @@ func main() {
 	}
 }
 
-func writeLoop(c *Client) {
+func readLoop(c *Client) {
 	defer func() {
 		removeClient(c)
 		messages <- fmt.Sprintf("%s left!", c.Name)
@@ -83,7 +83,7 @@ func writeLoop(c *Client) {
 	}
 }
 
-func readLoop(c *Client) {
+func writeLoop(c *Client) {
 	for message := range c.Send {
 		err := c.Conn.SetWriteDeadline(
 			time.Now().Add(3 * time.Second),
@@ -95,7 +95,9 @@ func readLoop(c *Client) {
 			return
 		}
 
+		// Send
 		_, err = fmt.Fprintln(c.Conn, message)
+
 		if err != nil {
 			log.Println("Write Error: ", err)
 			removeClient(c)
