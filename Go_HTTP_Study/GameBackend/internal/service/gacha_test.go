@@ -2,6 +2,27 @@ package service
 
 import "testing"
 
+func TestGetGachaRates(t *testing.T) {
+	result, err := GetGachaRates()
+
+	if err != nil {
+		t.Fatalf("Unexpected Error: %v", err)
+	}
+
+	total := 0
+
+	for _, rate := range result.Rates {
+		total += rate
+	}
+
+	if total != 100 {
+		t.Errorf(
+			"Expected Total=100, Got=%d",
+			total,
+		)
+	}
+}
+
 func TestValidateGachaRates(t *testing.T) {
 	// Table Driven Test
 	tests := []struct {
