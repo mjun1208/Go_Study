@@ -14,19 +14,30 @@ func GetGachaRates() (GachaRates, error) {
 		"R":   80,
 	}
 
-	total := 0
-
-	for _, rate := range rates {
-		total += rate
-	}
-
-	if total != 100 {
-		return GachaRates{},
-			fmt.Errorf("invalid rate total: %d", total)
+	if err := validateGachaRates(rates); err != nil {
+		return GachaRates{}, err
 	}
 
 	return GachaRates{
 		BannerID: 1001,
 		Rates:    rates,
 	}, nil
+}
+
+func validateGachaRates(rates map[string]int) error {
+	total := 0
+
+	for rarity, rate := range rates {
+		if rate < 0 {
+			return fmt.Errorf("negative rate: %s = %d", rarity, rate)
+		}
+
+		total += rate
+	}
+
+	if total != 100 {
+		return fmt.Errorf("invalid rate total: %d", total)
+	}
+
+	return nil
 }
