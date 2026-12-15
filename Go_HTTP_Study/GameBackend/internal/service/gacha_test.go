@@ -2,7 +2,7 @@ package service
 
 import "testing"
 
-func TestGetGachaRates(t *testing.T) {
+func TestValidateGachaRates(t *testing.T) {
 	// Table Driven Test
 	tests := []struct {
 		name    string
