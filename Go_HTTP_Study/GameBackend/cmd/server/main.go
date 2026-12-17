@@ -7,15 +7,19 @@ import (
 	"time"
 )
 
-func main() {
+func newMux() *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", handler.Health)
 	mux.HandleFunc("GET /api/v1/gacha/rates", handler.GachaRates)
 
+	return mux
+}
+
+func main() {
 	server := &http.Server{
 		Addr:        "127.0.0.1:8080",
-		Handler:     mux,
+		Handler:     newMux(),
 		ReadTimeout: 5 * time.Second,
 	}
 
