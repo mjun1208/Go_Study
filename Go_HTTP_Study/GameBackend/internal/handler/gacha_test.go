@@ -2,10 +2,39 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
+	"gamebackend/internal/service"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
+
+func TestGachaRatesServiceError(t *testing.T) {
+	fakeService := func() (service.GachaRates, error) {
+		return service.GachaRates{}, errors.New("database connection failed")
+	}
+
+	testHandler := makeGachaRatesHandler(fakeService)
+
+	req := httptest.NewRequest(
+		http.MethodGet,
+		"/api/v1/gacha/rates",
+		nil,
+	)
+
+	recorder := httptest.NewRecorder()
+
+	testHandler(recorder, req)
+
+	if recorder.Code != http.StatusInternalServerError {
+		t.Errorf("Expected Status=500, Got=%d", recorder.Code)
+	}
+
+	if strings.Contains(recorder.Body.String(), "database connection failed") {
+		t.Error("Internal Error Details Leaked")
+	}
+}
 
 func TestGachaRates(t *testing.T) {
 	req := httptest.NewRequest(

@@ -12,31 +12,40 @@ type GachaRatesResponse struct {
 	Rates    map[string]int `json:"rates"`
 }
 
-// GET /api/v1/gacha/rates
 func GachaRates(w http.ResponseWriter, r *http.Request) {
-	result, err := service.GetGachaRates()
+	getRates := service.GetGachaRates
 
-	if err != nil {
-		log.Println("Gacha Service Error:", err)
+	httpHandler := makeGachaRatesHandler(getRates)
 
-		http.Error(
-			w,
-			"Internal Server Error",
-			http.StatusInternalServerError,
-		)
-		return
-	}
+	httpHandler(w, r)
 
-	response := GachaRatesResponse{
-		BannerID: result.BannerID,
-		Rates:    result.Rates,
-	}
+	// = こんな風に一列に圧縮可能
+	// GachaRatesHandler(service.GetGachaRates)(w, r)
+}
 
-	w.Header().Set("Content-Type", "application/json")
+func makeGachaRatesHandler(
+	getRates func() (service.GachaRates, error),
+) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		result, err := getRates()
 
-	err = json.NewEncoder(w).Encode(response)
+		if err != nil {
+			log.Println("Gacha Service Error:", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 
-	if err != nil {
-		log.Println("Gacha Rates JSON Error:", err)
+		response := GachaRatesResponse{
+			BannerID: result.BannerID,
+			Rates:    result.Rates,
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+
+		err = json.NewEncoder(w).Encode(response)
+
+		if err != nil {
+			log.Println("Gacha Rates JSON Error:", err)
+		}
 	}
 }
